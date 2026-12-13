@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <path d="M8 30 L50 54 L50 94 L8 70 Z" fill="#0A0A0A"/>
+  <path d="M50 6 L92 30 L92 70 L50 94 L8 70 L8 30 Z M8 30 L50 54 L92 30 M50 54 L50 94" fill="#FFFFFF" fill-opacity="0" stroke="#0A0A0A" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="matrix(0.42 -0.24 0.42 0.24 8 30)">
+    <path d="M30 22 H44 V44 L64 22 H82 L58 48 L84 78 H66 L50 58 L44 64 V78 H30 Z" fill="#0A0A0A"/>
+  </g>
+</svg>
