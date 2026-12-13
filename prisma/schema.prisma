@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection (used by the app at runtime)
+  directUrl = env("DIRECT_URL") // direct connection (used by prisma migrate)
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  CAPTURED
+  FAILED
+}
+
+enum StockReason {
+  INITIAL
+  SALE
+  RESTOCK
+  CORRECTION
+  DAMAGED
+  CANCELLATION
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+  orders       Order[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id                String          @id @default(cuid())
+  name              String
+  slug              String          @unique
+  sku               String          @unique
+  tagline           String // short spec line, e.g. "75% · Gasket mount · Hot-swap"
+  description       String
+  specs             String          @default("{}") // JSON object of key → value, stored as a string
+  pricePaise        Int
+  compareAtPaise    Int?
+  imageUrl          String?
+  stock             Int             @default(0)
+  lowStockThreshold Int             @default(5)
+  featured          Boolean         @default(false)
+  active            Boolean         @default(true)
+  categoryId        String
+  category          Category        @relation(fields: [categoryId], references: [id])
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  orderItems        OrderItem[]
+  movements         StockMovement[]
+
+  @@index([categoryId])
+  @@index([active, featured])
+  @@index([createdAt])
+}
+
+model Order {
+  id              String       @id @default(cuid())
+  number          String       @unique // human readable, e.g. "KL-1042"
+  userId          String
+  user            User         @relation(fields: [userId], references: [id])
+  status          OrderStatus  @default(PENDING_PAYMENT)
+  subtotalPaise   Int
+  shippingPaise   Int          @default(0)
+  totalPaise      Int
+  currency        String       @default("INR")
+  shipName        String
+  shipPhone       String
+  shipLine1       String
+  shipLine2       String?
+  shipCity        String
+  shipState       String
+  shipPincode     String
+  razorpayOrderId String?      @unique
+  createdAt       DateTime     @default(now())
+  paidAt          DateTime?
+  items           OrderItem[]
+  payments        Payment[]
+  events          OrderEvent[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  name      String // snapshot
+  sku       String // snapshot
+  unitPaise Int // snapshot
+  quantity  Int
+  linePaise Int
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String
+  order             Order         @relation(fields: [orderId], references: [id])
+  provider          String        @default("razorpay")
+  razorpayPaymentId String?       @unique
+  status            PaymentStatus
+  method            String? // card, upi, netbanking, wallet
+  amountPaise       Int
+  errorReason       String?
+  raw               String? // JSON of the last provider payload, for debugging
+  createdAt         DateTime      @default(now())
+
+  @@index([orderId])
+}
+
+model OrderEvent {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  note       String?
+  actor      String // "system", "webhook", or the admin's email
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model StockMovement {
+  id        String      @id @default(cuid())
+  productId String
+  product   Product     @relation(fields: [productId], references: [id])
+  change    Int // +10 restock, -2 sale
+  reason    StockReason
+  reference String? // order number for SALE / CANCELLATION
+  note      String?
+  actor     String
+  createdAt DateTime    @default(now())
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
+}
+
+model WebhookEvent {
+  id         String   @id // x-razorpay-event-id header, or sha256 of the raw body if absent
+  type       String
+  receivedAt DateTime @default(now())
+}
