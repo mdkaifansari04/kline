@@ -1,0 +1,8 @@
+# Never upload local secrets or databases with `vercel deploy`.
+.env
+.env.*
+!.env.example
+prisma/*.db
+prisma/*.db-journal
+.next
+node_modules
