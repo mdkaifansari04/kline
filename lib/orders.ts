@@ -55,6 +55,7 @@ export async function markOrderPaid(args: {
   razorpayOrderId?: string;
   paymentId: string;
   method?: string | null;
+  provider?: string;
   raw?: string | null;
   actor: string;
 }): Promise<MarkPaidResult> {
@@ -82,6 +83,7 @@ export async function markOrderPaid(args: {
       where: { razorpayPaymentId: args.paymentId },
       create: {
         orderId: order.id,
+        provider: args.provider ?? "razorpay",
         razorpayPaymentId: args.paymentId,
         status: "CAPTURED",
         method: args.method ?? null,

@@ -23,7 +23,10 @@ export function RazorpayScript() {
   return <Script id="razorpay-checkout" src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />;
 }
 
-/** Opens Razorpay Checkout for a server-created order and handles success, failure and dismissal. */
+/**
+ * Starts payment for a server-created order. Razorpay opens its modal here; redirect providers
+ * (Stripe Checkout) send the browser to the hosted page, which returns to /checkout/success or /checkout/failed.
+ */
 export function useRazorpay() {
   const router = useRouter();
   const clear = useCart((s) => s.clear);
@@ -31,6 +34,11 @@ export function useRazorpay() {
 
   const pay = useCallback(
     (payload: CheckoutPayload) => {
+      if (payload.provider === "stripe") {
+        setBusy(true);
+        window.location.assign(payload.redirectUrl);
+        return;
+      }
       if (!window.Razorpay) {
         toast("The payment window is still loading. Try again in a moment.");
         setBusy(false);

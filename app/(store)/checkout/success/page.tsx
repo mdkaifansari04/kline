@@ -7,17 +7,31 @@ import { OrderItems } from "@/components/OrderItems";
 import { ClearCart } from "@/components/store/CheckoutClient";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getPaymentProvider } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Payment received" };
 
-export default async function SuccessPage({ searchParams }: { searchParams: Promise<{ order?: string }> }) {
-  const { order: orderId } = await searchParams;
+export default async function SuccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ order?: string; session_id?: string }>;
+}) {
+  const { order: orderId, session_id: sessionId } = await searchParams;
   const session = await auth();
   if (!session?.user) redirect("/login");
   if (!orderId) notFound();
 
-  const order = await db.order.findFirst({ where: { id: orderId, userId: session.user.id }, include: { items: true } });
+  let order = await db.order.findFirst({ where: { id: orderId, userId: session.user.id }, include: { items: true } });
   if (!order) notFound();
+
+  // Back from a hosted checkout (Stripe): confirm with the provider on the server. The query string alone proves nothing.
+  if (order.status === "PENDING_PAYMENT" && sessionId) {
+    const provider = getPaymentProvider();
+    if (provider.confirmReturn && (await provider.confirmReturn({ orderId: order.id, sessionId }))) {
+      order = await db.order.findFirst({ where: { id: order.id }, include: { items: true } });
+      if (!order) notFound();
+    }
+  }
   // Only a really paid order sees this page.
   if (order.status !== "PAID") redirect(`/account/orders/${order.id}`);
 

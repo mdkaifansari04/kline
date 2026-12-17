@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { markOrderPaid } from "@/lib/orders";
-import { getPaymentProvider, PAYMENTS_NOT_CONFIGURED, paymentsConfigured } from "@/lib/payments";
+import { getPaymentProvider, paymentsConfigured, paymentsNotConfiguredMessage } from "@/lib/payments";
 import { verifySchema } from "@/lib/validators";
 
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
-  if (!paymentsConfigured()) return NextResponse.json({ error: PAYMENTS_NOT_CONFIGURED }, { status: 503 });
+  if (!paymentsConfigured()) return NextResponse.json({ error: paymentsNotConfiguredMessage() }, { status: 503 });
 
   const parsed = verifySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });

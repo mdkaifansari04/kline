@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "About this project" };
 
+const stripe = (process.env.PAYMENT_PROVIDER || "razorpay").trim().toLowerCase() === "stripe";
+
 const sections: { id: string; title: string; body: string[] }[] = [
   {
     id: "project",
@@ -23,15 +25,22 @@ const sections: { id: string; title: string; body: string[] }[] = [
   {
     id: "stack",
     title: "Tech stack",
-    body: ["Next.js, TypeScript, Tailwind CSS, Prisma with SQLite, Auth.js and Razorpay Standard Checkout in Test Mode."],
+    body: [
+      `Next.js, TypeScript, Tailwind CSS, Prisma with Postgres, Auth.js and ${stripe ? "Stripe Checkout" : "Razorpay Standard Checkout"} in test mode.`,
+    ],
   },
   {
     id: "payments",
     title: "Test payments",
-    body: [
-      "Payments run in Razorpay Test Mode. No real money moves.",
-      "For UPI, enter success@razorpay to succeed or failure@razorpay to fail. For netbanking or a wallet, pick any option and use the Success or Failure button on the mock page. For cards, use the test card numbers from Razorpay's Test Integration docs with any future expiry and any CVV.",
-    ],
+    body: stripe
+      ? [
+          "Payments run in Stripe test mode. No real money moves.",
+          "Pay with the card 4242 4242 4242 4242, any future expiry, any CVC and any name. The card 4000 0000 0000 0002 is declined, to see a failed payment.",
+        ]
+      : [
+          "Payments run in Razorpay Test Mode. No real money moves.",
+          "For UPI, enter success@razorpay to succeed or failure@razorpay to fail. For netbanking or a wallet, pick any option and use the Success or Failure button on the mock page. For cards, use the test card numbers from Razorpay's Test Integration docs with any future expiry and any CVV.",
+        ],
   },
   {
     id: "orders",

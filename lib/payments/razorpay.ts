@@ -34,6 +34,7 @@ type RzpPaymentEntity = {
 
 export const razorpayProvider: PaymentProvider = {
   name: "razorpay",
+  flow: "modal",
 
   isConfigured() {
     // The webhook secret is optional: checkout works without webhooks.

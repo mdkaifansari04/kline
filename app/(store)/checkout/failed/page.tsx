@@ -6,7 +6,7 @@ import { TryAgainButton } from "@/components/store/CheckoutClient";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatINR } from "@/lib/money";
-import { PAYMENTS_NOT_CONFIGURED, paymentsConfigured } from "@/lib/payments";
+import { paymentsConfigured, paymentsNotConfiguredMessage } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Payment didn't go through" };
 
@@ -39,7 +39,7 @@ export default async function FailedPage({ searchParams }: { searchParams: Promi
         ) : null}
         {!configured ? (
           <p role="alert" className="mt-4 rounded-md border border-warning-line bg-warning-tint px-3 py-2 text-sm text-warning">
-            {PAYMENTS_NOT_CONFIGURED}
+            {paymentsNotConfiguredMessage()}
           </p>
         ) : null}
         <div className="mt-8 flex flex-wrap gap-3">

@@ -58,7 +58,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             </h2>
             <dl className="grid grid-cols-1 gap-x-8 gap-y-3 rounded-md border border-border p-4 sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-muted">Razorpay order id</dt>
+                <dt className="text-xs text-muted">Provider order id</dt>
                 <dd className="break-all font-mono">{order.razorpayOrderId ?? "Not created"}</dd>
               </div>
               <div>

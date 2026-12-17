@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { buildCheckoutPayload } from "@/lib/checkout";
-import { PAYMENTS_NOT_CONFIGURED, paymentsConfigured } from "@/lib/payments";
+import { paymentsConfigured, paymentsNotConfiguredMessage } from "@/lib/payments";
 import { retrySchema } from "@/lib/validators";
 
 /** Returns the checkout payload for an existing pending order, reusing its Razorpay order. */
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
-  if (!paymentsConfigured()) return NextResponse.json({ error: PAYMENTS_NOT_CONFIGURED }, { status: 503 });
+  if (!paymentsConfigured()) return NextResponse.json({ error: paymentsNotConfiguredMessage() }, { status: 503 });
 
   const parsed = retrySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    return NextResponse.json(await buildCheckoutPayload(order, session.user));
+    return NextResponse.json(await buildCheckoutPayload(order, session.user, new URL(req.url).origin));
   } catch {
     return NextResponse.json({ error: "The payment could not be started. Try again." }, { status: 502 });
   }

@@ -3,13 +3,13 @@ import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { buildCheckoutPayload } from "@/lib/checkout";
-import { PAYMENTS_NOT_CONFIGURED, paymentsConfigured } from "@/lib/payments";
+import { paymentsConfigured, paymentsNotConfiguredMessage } from "@/lib/payments";
 import { checkoutSchema } from "@/lib/validators";
 
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Sign in to check out." }, { status: 401 });
-  if (!paymentsConfigured()) return NextResponse.json({ error: PAYMENTS_NOT_CONFIGURED }, { status: 503 });
+  if (!paymentsConfigured()) return NextResponse.json({ error: paymentsNotConfiguredMessage() }, { status: 503 });
 
   const parsed = checkoutSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
@@ -89,9 +89,11 @@ export async function POST(req: Request) {
   }
 
   try {
-    return NextResponse.json(await buildCheckoutPayload(order, user));
-  } catch {
-    console.error(`[checkout] could not create a provider order for ${order.number}`);
+    return NextResponse.json(await buildCheckoutPayload(order, user, new URL(req.url).origin));
+  } catch (err) {
+    // Provider errors carry a type, code and message, never the key itself.
+    const e = err as { type?: string; code?: string; message?: string; statusCode?: number };
+    console.error(`[checkout] could not create a provider order for ${order.number}:`, e.statusCode ?? "", e.type ?? "", e.code ?? "", e.message ?? String(err));
     await db.$transaction([
       db.order.update({ where: { id: order.id }, data: { status: "CANCELLED" } }),
       db.orderEvent.create({
@@ -105,7 +107,7 @@ export async function POST(req: Request) {
       }),
     ]);
     return NextResponse.json(
-      { error: "The payment could not be started. Check the Razorpay test keys and try again." },
+      { error: "The payment could not be started. Check the payment provider's test keys and try again." },
       { status: 502 },
     );
   }
